@@ -1,0 +1,19 @@
+{
+  "edition": "Backprint-1",
+  "seed": "WEAVE",
+  "layout": "Mosaic",
+  "family": 5,
+  "mirror": "Four-way",
+  "cols": 11,
+  "rows": 9,
+  "p": [
+    "#210e14",
+    "#43191b",
+    "#dfa561",
+    "#fff0c1",
+    "#ed5140"
+  ],
+  "weight": 0,
+  "mix": 100,
+  "edits": {}
+}

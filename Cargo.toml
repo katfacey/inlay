@@ -1,0 +1,16 @@
+[package]
+name = "inlay"
+version = "0.1.0-beta.1"
+edition = "2021"
+rust-version = "1.91"
+publish = false
+build = "build.rs"
+
+[dependencies]
+tao = "=0.37.1"
+wry = "=0.57.0"
+base64 = "0.22"
+
+[profile.release]
+strip = true
+opt-level = 2

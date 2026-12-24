@@ -1,0 +1,19 @@
+{
+  "edition": "Backprint-1",
+  "seed": "SUN",
+  "layout": "Reliquary",
+  "family": 1,
+  "mirror": "Four-way",
+  "cols": 9,
+  "rows": 9,
+  "p": [
+    "#092629",
+    "#133b3d",
+    "#cf8757",
+    "#ffe0a3",
+    "#8fe6cd"
+  ],
+  "weight": 0,
+  "mix": 90,
+  "edits": {}
+}

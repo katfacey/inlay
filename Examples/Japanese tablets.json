@@ -1,0 +1,19 @@
+{
+  "edition": "Backprint-1",
+  "seed": "REED",
+  "layout": "Tablets",
+  "family": 5,
+  "mirror": "Bilateral",
+  "cols": 7,
+  "rows": 9,
+  "p": [
+    "#13151c",
+    "#252831",
+    "#c3c5c6",
+    "#fffbee",
+    "#929fb9"
+  ],
+  "weight": 0,
+  "mix": 38,
+  "edits": {}
+}

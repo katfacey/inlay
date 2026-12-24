@@ -1,0 +1,19 @@
+{
+  "edition": "Backprint-1",
+  "seed": "SEAL",
+  "layout": "Veneer",
+  "family": 3,
+  "mirror": "Four-way",
+  "cols": 9,
+  "rows": 9,
+  "p": [
+    "#eee8d6",
+    "#ded6bc",
+    "#203956",
+    "#376c85",
+    "#b04c2c"
+  ],
+  "weight": 0,
+  "mix": 100,
+  "edits": {}
+}

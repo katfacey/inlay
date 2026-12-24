@@ -1,0 +1,19 @@
+{
+  "edition": "Backprint-1",
+  "seed": "ARCHIVE",
+  "layout": "Archive",
+  "family": 5,
+  "mirror": "Free",
+  "cols": 15,
+  "rows": 11,
+  "p": [
+    "#111616",
+    "#202a29",
+    "#d9b775",
+    "#f9e7b5",
+    "#63bcb0"
+  ],
+  "weight": 0,
+  "mix": 0,
+  "edits": {}
+}

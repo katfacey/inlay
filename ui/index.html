@@ -1,0 +1,170 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>INLAY • Beta 1</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101213;color:#edece5;font:14px system-ui;--gold:#ebc78a;--line:#343739;--panel:#1b1e20}
+body,main{display:grid;height:100dvh;grid-template-rows:66px 1fr;overflow:hidden}
+header,footer,.row,.bar{display:flex;align-items:center;gap:8px}
+header{padding:0 20px;border-bottom:1px solid var(--line);background:#17191b}
+strong{letter-spacing:5px;font-size:20px;margin-left:5px}small,.label,footer,.bar{font:11px Consolas,monospace;color:#a4adad;letter-spacing:1.2px;text-transform:uppercase}
+small{margin-left:10px}.push{margin-left:auto}
+main{height:auto;grid-template-rows:1fr;grid-template-columns:264px 1fr 258px;min-height:0}
+aside{overflow:auto;background:var(--panel);border-right:1px solid var(--line);scrollbar-width:thin;scrollbar-color:#474849 transparent}
+aside:last-child{border-left:1px solid var(--line)}
+section{padding:19px;border-bottom:1px solid var(--line)}
+.label{color:var(--gold);margin-bottom:14px;letter-spacing:1.8px;font-weight:bold}
+button,select,input{color:inherit;font:inherit;font-size:13px;background:#282c2e;border:1px solid #414548;border-radius:5px;padding:8px 10px;min-width:0}
+button,select,input[type=color],input[type=range]{cursor:pointer}button:hover,select:hover,button.active{border-color:var(--gold);color:var(--gold)}
+.gold{background:var(--gold);border-color:var(--gold);color:#201c15;font-weight:600}.gold:hover{color:black;background:#ffe0a6}
+select,input{width:100%;background:#111416}label{display:block;margin:12px 0 6px;color:#bec4c5;font-size:13px}
+input[type=range]{accent-color:var(--gold);height:5px;margin:6px 0 9px;padding:0}
+output{float:right;color:var(--gold);font:13px Consolas}
+#stage{display:grid;grid-template-rows:43px 1fr 43px;min-width:0;min-height:0;background:radial-gradient(#282c2d .85px,transparent 1px) 0 0/16px 16px}
+.bar,footer{padding:0 16px;background:#151819;border-bottom:1px solid #292c2e}
+footer{border-top:1px solid #292c2e}
+.bar button,footer button{padding:4px 9px}
+#viewport{overflow:auto;display:flex;scrollbar-width:thin}
+#canvas{margin:auto;flex:none;box-shadow:0 12px 36px #0009}
+svg{display:block}#canvas svg,#library svg,#preview svg{width:100%;height:auto}
+[data-key]{cursor:pointer}[data-key]:hover>rect:first-of-type,[data-key].selected>rect:first-of-type{stroke:#95ffed;stroke-width:1.4px}
+#library{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
+#library button{padding:4px;background:#101415}
+#preview{width:68px;flex:none;border:1px solid #575a58}
+.colors{display:flex;gap:5px;margin-top:12px}.colors label{margin:0;flex:1;text-align:center;font-size:10px}
+input[type=color]{padding:1px;height:34px;border:0;display:block;margin-bottom:4px}
+p{color:#a9b1b2;font-size:12px;line-height:1.55;margin:10px 0 0}
+#name{font-weight:600;margin-bottom:6px}#source{font-size:12px;color:#a5aeaf}
+.wide{width:100%;margin-top:12px}#seed{font:14px Consolas;flex:1}#roll{flex:none}
+@media(max-width:1050px){main{grid-template-columns:219px 1fr 215px}section{padding:12px}small{display:none}header{padding:0 8px;gap:4px}button{padding:7px}footer{letter-spacing:0}}
+@media(max-width:760px){body{overflow:auto;display:block}header{flex-wrap:wrap;padding:8px}main{display:flex;flex-direction:column;overflow:visible}#stage{order:-1;height:65vh;position:sticky;top:0;z-index:1;background-color:#111}#library{grid-template-columns:repeat(5,1fr)}aside{overflow:visible}}
+#filter{margin-top:8px}#preview{width:62px}#source{overflow-wrap:anywhere}#name{font-size:12px}
+dialog{background:#191d1f;color:#eee;border:1px solid #534b3d;border-radius:10px;width:min(660px,92vw);max-height:83vh;padding:24px}dialog::backdrop{background:#000a}dialog p{font-size:14px;color:#ccd3d3}a{color:var(--gold)}#links{display:grid;grid-template-columns:repeat(auto-fit,minmax(77px,1fr));gap:10px;margin-top:16px}#links a{font:13px Consolas}#links a.used{color:#73dece}#library button{content-visibility:auto;contain-intrinsic-size:auto 60px}
+@media(max-width:1100px){#preview,#crop{width:46px;height:46px}small{display:none}}
+[hidden],body:not(.manual) .free,.manual .gen{display:none!important}
+fieldset{border:none;min-width:0;padding:0;margin:0}
+button:disabled,fieldset:disabled{opacity:.48;cursor:default}
+#controls{padding:14px}#controls button{padding:7px 6px;flex:1}
+#controls input[type=checkbox],#swap{width:auto;accent-color:var(--gold)}
+#controls .label{margin-bottom:9px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+.pair label{margin:8px 0 0;font-size:12px;min-width:0}
+.pair input{display:block;padding:5px;margin-top:3px}
+.tools{margin-top:8px;gap:5px}summary{cursor:pointer;margin-top:12px;color:var(--gold);font-size:13px}
+.manual #canvas{touch-action:none;user-select:none}
+.manual [data-key]{cursor:move}
+.manual #canvas [data-key]>rect{stroke:none}
+.manual #canvas [data-key]:hover>rect:first-of-type{stroke:#95ffed;stroke-width:1;vector-effect:non-scaling-stroke}
+#canvas .handle{cursor:nwse-resize}
+#library button{touch-action:manipulation}
+#controls .active{background:#4e412c}
+@media(max-width:965px){header button{font-size:11px;padding:6px 4px}strong{font-size:16px}}
+#work{position:relative;min-height:0;min-width:0}
+#viewport,#room{position:absolute;inset:0}
+#room{background:black;overflow:hidden}
+#glass{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+#glass:active{cursor:grabbing}
+#hint,#loading{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;pointer-events:none;color:#b4b8bd;font:12px system-ui;white-space:nowrap;background:#060708be;padding:5px 10px;border-radius:4px}
+#loading{bottom:50%;color:#ebc78a}
+body.inRoom #viewport{visibility:hidden}
+body:not(.inRoom) #room,body:not(.inRoom) #lighting,body.inRoom #clear,body.inRoom #count{display:none}
+#lighting{width:100%;gap:14px}
+#lighting label{display:flex;align-items:center;gap:7px;margin:0;font:11px Consolas;flex:1}
+#lighting input{margin:0;max-width:156px;min-width:38px}
+#lighting button,.bar button{white-space:nowrap}
+#stage:fullscreen{width:100vw;height:100vh;background-color:#101213}
+.bar button.active{background:#e0e3e6;color:#141719;border-color:#fff}
+@media(max-width:1150px){#dims{display:none}#lighting{gap:6px}.bar,footer{padding:0 5px}.bar{gap:4px}.bar button,footer button{padding:5px;font-size:11px}}
+@media(max-width:970px){#hint{font-size:10px}#lighting label{display:block;font-size:9px}#lighting input{display:block;width:100%;margin-top:4px}#lighting{min-width:0}#zoom{display:none}}
+#maps{width:min(960px,96vw);max-height:94vh;padding:20px}
+ #mapLayout{display:grid;grid-template-columns:1.1fr 1fr;gap:24px;margin:18px 0}
+ #mapLayout>div{min-width:0}
+ #mapControls .label{margin:0}
+ #maps p{font-size:12px;line-height:1.45}
+ #mapChoices{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+ #mapChoices button{padding:7px 3px;font-size:12px}
+ #mapChoices .active{color:#111;background:var(--gold)}
+ #mapSize{max-width:108px}
+ #mapWell{display:grid;place-items:center;background:#090a0b;height:clamp(150px,30vh,320px);border:1px solid var(--line)}
+ #mapImage{width:100%;height:100%;object-fit:contain;min-height:0;min-width:0}
+ #mapDescription{min-height:38px}
+ .mapLine{color:var(--gold);font:12px Consolas;letter-spacing:1px;text-transform:uppercase;margin:15px 0 10px}
+ #mapDims{color:#bdc8ca;letter-spacing:0}
+ .sliders{display:grid;grid-template-columns:1fr 1fr;gap:5px 18px}
+ .sliders label{font-size:12px;margin:8px 0 0}
+ .sliders input{display:block;margin:10px 0}
+ #engrave{width:auto;accent-color:var(--gold)}
+ .mapActions{border-top:1px solid var(--line);padding-top:14px;flex-wrap:wrap}
+ #mapStatus{color:#84d8cf;font-size:12px}
+ @media(max-width:850px){#mapLayout{grid-template-columns:1fr}header{gap:3px}header button{font-size:10px}}
+
+#nativeStatus{position:fixed;z-index:9999;bottom:18px;left:50%;transform:translateX(-50%);background:#192324;color:#a2f5dd;padding:12px;border:1px solid #45857a;border-radius:6px}
+@media(max-width:760px){
+  #stage{height:50dvh}header{padding:6px}header button{padding:8px 5px;font-size:12px}
+  #library{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .bar{overflow:auto}#lighting{overflow:auto}
+  .mapActions button{flex:1}#maps{padding:12px}
+  input[type=range]{height:14px}
+}
+</style>
+<div role="status" id="nativeStatus" hidden></div><header><svg width="32" height="36" viewBox="0 0 32 36" fill="none" stroke="#ebc78a" stroke-width="2"><path d="M16 2L30 10V26L16 34L2 26V10ZM10 11V23L16 27L22 23V11M16 8V21"/><circle cx="16" cy="8" r="2"/></svg><strong>INLAY</strong><small>Beta 1</small>
+<button class="push" id="about">About</button><button id="undo">Undo</button><button id="redo">Redo</button><button id="open">Open</button><input hidden type="file" accept=".json" id="file"><button id="save">Save project</button><button id="openMaps" class="gold">PBR maps</button><button id="png">PNG</button><button id="svg">Export SVG ↗</button></header>
+<main><aside>
+<section class="gen"><button id="convert" class="gold" style="width:100%">Edit panel in Freehand ↗</button><button class="wide" id="blank">Start blank</button><button hidden class="wide" id="resume">Resume Freehand draft</button></section>
+<section class="free" id="controls">
+<div class="label">Freehand</div>
+<div class="row"><button id="return">Generator</button><button id="empty">Clear panel</button></div>
+<details><summary>Canvas &amp; snapping</summary><div class="pair" id="pageFields"></div></details>
+<label for="layers">Layers · front first</label><select id="layers"></select>
+<div id="props">
+<div class="row tools"><button id="bottom" title="Send to back">⇊</button><button id="lower">Lower</button><button id="raise">Raise</button><button id="top" title="Bring to front">⇈</button></div>
+<div class="row tools"><button id="hide"></button><button id="lock"></button></div>
+<fieldset id="editable">
+<div class="pair" id="transform"></div>
+<div class="row tools"><button id="flipX">Mirror X</button><button id="flipY">Mirror Y</button></div>
+<label id="quadRow"><input id="quad" type="checkbox"> Fourfold original</label><label><input id="back" type="checkbox"> Tile backing</label>
+<div class="label" style="margin:16px 0 0">Array</div>
+<div class="pair" id="array"></div>
+<div class="row tools"><button id="centerArray">Center</button><button id="split">Separate copies</button></div>
+<div class="row tools"><button id="duplicate">Duplicate</button><button id="remove">Delete</button></div>
+</fieldset></div>
+<p id="tip">Click a motif to add it or drag it onto the canvas. Drag an element to move it. Drag the corner to resize.</p>
+</section>
+<section class="gen"><div class="label">01 / Generator</div>
+<select id="preset" aria-label="Load a composition preset"><option value="">Load a preset…</option></select><label for="seed">Seed</label><div class="row"><input id="seed" maxlength="100"><button class="gold" id="roll">Shuffle</button></div>
+<label for="layout">Composition</label><select id="layout"></select>
+<label for="family">Routing family</label><select id="family"></select>
+<label for="mirror">Symmetry</label><select id="mirror"></select>
+<div id="ranges"></div><p id="notice"></p></section>
+<section><div class="label">02 / Materials</div><select id="palette" aria-label="Palette"></select><div class="colors" id="global"></div></section>
+<section><div class="label">03 / Raster export</div><select id="size" aria-label="PNG long edge"><option>2048</option><option selected>4096</option><option>8192</option></select><p>Pixels on the longest edge. SVG scales freely.</p><button id="reset" class="wide gen">Restore defaults</button></section>
+</aside>
+<div id="stage"><div class="bar"><button id="view3" title="Inspect the panel in the black room">3D Room</button><button id="view2">Edit 2D</button><span id="dims"></span><button class="push" id="minus">−</button><span id="zoom"></span><button id="plus">+</button><button id="fit">Fit</button><button id="full" title="Toggle fullscreen" aria-label="Toggle fullscreen">⛶</button></div><div id="work"><div id="viewport"><div id="canvas"></div></div><div id="room"><canvas id="glass" aria-label="3D panel. Drag to orbit, right drag to pan, wheel to zoom."></canvas><div id="hint">Drag to orbit &nbsp; · &nbsp; Right drag to pan &nbsp; · &nbsp; Scroll to zoom</div><div id="loading">Preparing silver finish…</div></div></div><footer><div id="lighting" class="row"><button id="front">Front</button><label>Light<input id="light" type="range" min="-180" max="180" value="0"></label><label>Roughness<input id="rough" type="range" min="0" max="100" value="28"></label><button id="photo" class="push" title="Download this 3D view as PNG">Save view</button></div><span id="count"></span><button class="gen push" id="clear">Clear edits</button></footer></div>
+<aside><section id="inspector"><div class="label">Selected element</div><div class="row"><a id="original" target="_blank" rel="noopener" title="Open original backside photograph"><img width="62" height="62" id="crop" alt="Source crop"></a><div id="preview"></div><div><div id="name"></div><div id="source"></div></div></div><p>Source photo ↗ &nbsp; / &nbsp; Vector trace</p><label for="seam">Seamless repeat · local axes</label><select id="seam"><option value="Original">Original</option><option>X</option><option>Y</option><option>XY</option></select><div class="colors" id="local"></div>
+<div class="row"><button class="wide" id="turn">Rotate ↻</button><button class="wide" id="revert">Reset tile</button></div><button class="wide" id="cut">Save motif SVG ↗</button><p class="gen">Select a tile on the panel to edit it. Local overrides stay at their grid position when you shuffle.</p></section>
+<section><div class="label">Motif library</div><input id="search" type="search" placeholder="Find a board ID" aria-label="Board ID"><select id="filter" aria-label="Filter library"></select><p class="gen">Click a motif to replace the selected tile.</p><div class="free"><label><input type="checkbox" id="swap"> Replace selected on click</label><p>Click to add at center or drag to place.</p></div><div id="library"></div></section></aside></main>
+<dialog id="maps">
+ <div class="row"><strong>PBR</strong><span>Material maps</span><button class="push" id="exitMap">Close</button></div>
+ <fieldset id="mapControls">
+ <div id="mapLayout">
+ <div>
+ <div class="row"><select id="targetMap" aria-label="Texture source"><option value="panel">Whole panel</option><option value="motif">Selected motif</option></select>
+ <select id="mapSize" aria-label="Long edge"><option>512</option><option>1024</option><option selected>2048</option><option>4096</option><option>8192</option></select></div>
+ <div class="row mapLine"><span>Map preview</span><span class="push" id="mapDims"></span></div>
+ <div id="mapWell"><canvas id="mapImage"></canvas></div>
+ <p id="mapDescription"></p>
+ <div id="mapChoices"></div>
+ </div>
+ <div><div class="row"><div class="label">Reflectance</div><button class="push" id="resetMap">Reset values</button></div>
+ <div id="finishFields" class="sliders"></div>
+ <div class="row mapLine">Relief &amp; shadows</div>
+ <div id="reliefFields" class="sliders"></div>
+ <label><input type="checkbox" id="engrave"> Engrave traces instead of raising them</label>
+ <p>Pixel radii are relative to a 2048 px long edge. Preview is downsampled. Height, bump and displacement use 16-bit grayscale.</p>
+ <p>Apply or export to keep settings in the project. The room previews the finish and relief. Maps exclude lighting and camera effects.</p>
+ </div></div></fieldset>
+ <div class="row mapActions"><span id="mapStatus" role="status"></span><button id="stopMap" hidden>Cancel export</button><button id="doneMap" class="push">Apply</button><button id="singleMap">Save PNG</button><button id="zipMaps" class="gold">Export 14 maps · ZIP</button></div>
+ </dialog>
+ <dialog id="info"><div class="row"><strong>INLAY</strong> Beta 1 <button class="push" id="close">Close</button></div>
+<p><b>AI disclaimer</b><br>This application, documentation and beta release were developed with assistance from OpenAI ChatGPT/Codex. AI-assisted work can contain errors. Keep backups and report bugs. OpenAI does not sponsor or endorse this project.</p><p>150 different Digital Equipment Corporation Flip-Chip module backs. Every motif is a contour trace from a photograph. The generator only arranges, mirrors, rotates and colors these fragments. The five inscription-inspired presets describe visual arrangements only. The background and seams are flat colors.</p>
+<p>Photographs from the <a target="_blank" rel="noopener" href="https://so-much-stuff.com/pdp8/flipchip/flipchip.php">So Much Stuff Flip-Chip archive</a> maintained by Vincent Slyngstad. The archive credits Joerg Hoppe of Retrocmp for many images. Individual photographer credits are not consistently available. No blanket reuse license was verified.</p>
+<p>Composition inspired by <a target="_blank" rel="noopener" href="https://www.wired.com/gallery/vintage-circuit-boards-art/">Theo Kamecke’s circuit marquetry</a>. No artwork was copied into this library.</p>
+<p>Open a board ID for its original back photo. Teal marks sources used in the current layout. SVG descriptions include the source URLs and crop coordinates.</p><div id="links"></div></dialog>
+<script src="boards.js"></script><script src="art.js"></script><script src="free.js"></script><script src="bake.js"></script><script src="materials.js"></script><script src="room.js"></script><script src="bridge.js"></script><script src="app.js"></script></html>

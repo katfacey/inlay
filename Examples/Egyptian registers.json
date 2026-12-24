@@ -1,0 +1,19 @@
+{
+  "edition": "Backprint-1",
+  "seed": "NILE",
+  "layout": "Frieze",
+  "family": 4,
+  "mirror": "Bilateral",
+  "cols": 9,
+  "rows": 7,
+  "p": [
+    "#111616",
+    "#202a29",
+    "#d9b775",
+    "#f9e7b5",
+    "#63bcb0"
+  ],
+  "weight": 0,
+  "mix": 76,
+  "edits": {}
+}
