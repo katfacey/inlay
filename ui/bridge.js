@@ -5,7 +5,7 @@ const nativeIO=(()=>{
  const responses=new Map()
  window.inlayFeedback=(key,ok,txt)=>{
   const pending=responses.get(key)
-  if(pending){responses.delete(key);ok?pending.resolve():pending.reject(new Error(txt))}
+  if(pending){responses.delete(key);ok?pending.resolve(txt):pending.reject(new Error(txt))}
   if(txt)notice(txt)
  }
  let timer
@@ -20,18 +20,20 @@ const nativeIO=(()=>{
    const key=++id
    responses.set(key,{resolve,reject})
    send(key+' '+msg)
-   setTimeout(()=>{if(responses.delete(key))reject(new Error('Save timed out'))},60000)
+   // A system picker can remain open as long as the user needs.
+   if(!msg.startsWith('start '))setTimeout(()=>{if(responses.delete(key))reject(new Error('Save timed out'))},60000)
   })
  }
  async function save(name,blob){
-  await command('start '+name)
+  const result=await command('start '+name)
+  if(result)return result
   for(let offset=0;offset<blob.size;offset+=196608){
    const bytes=new Uint8Array(await blob.slice(offset,offset+196608).arrayBuffer())
    let text=''
    for(let j=0;j<bytes.length;j+=8192)text+=String.fromCharCode(...bytes.subarray(j,j+8192))
    await command('chunk '+btoa(text))
   }
-  await command('finish')
+  return command('finish')
  }
  if(send)document.addEventListener('click',e=>{
   const a=e.target.closest('a[href]')
@@ -39,7 +41,7 @@ const nativeIO=(()=>{
  })
  window.inlaySmoke=async()=>{
   try{
-   if(dies.length!==150||!art.svg.includes('<path')||!validate(s))throw Error('editor state')
+   if(dies.length!==171||!art.svg.includes('<path')||!validate(s))throw Error('editor state')
    if(typeof CompressionStream==='undefined')throw Error('CompressionStream')
    const file=await materialsSmoke()
    await save('Smoke.png',file)
@@ -56,5 +58,12 @@ const nativeIO=(()=>{
    worker.postMessage({W:2,H:2,paint:new Uint8Array(16),mask:new Uint8Array([0,255,255,0]),maps:['Height'],wrap:'',cfg:materials.current()})
   })}finally{worker.terminate();URL.revokeObjectURL(url)}
  }
- return {enabled:!!send,save(name,blob){queue=queue.then(()=>save(name,blob)).catch(err=>notice(err.message))}}
+ return {enabled:!!send,notice,save(name,blob){
+  queue=queue.then(()=>save(name,blob)).catch(async err=>{
+   await command('abort').catch(()=>{})
+   notice(err.message)
+   return err.message
+  })
+  return queue
+ }}
 })()

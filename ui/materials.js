@@ -29,7 +29,7 @@ const materials=(()=>{
  const current=()=>({...defaults(),...s.material})
  const valid=v=>v&&typeof v==='object'&&!Array.isArray(v)&&typeof v.engraved==='boolean'&&Object.entries(settings).every(([k,[,lo,hi]])=>Number.isFinite(v[k])&&v[k]>=lo&&v[k]<=hi)
  function maskSVG(svg){
-  return svg.replace(/<rect [^>]+>/g,r=>r.replace(/fill="[^"]+"/,'fill="#000000"')).replace(/<path [^>]+>/g,r=>r.replace(/#[0-9a-f]{6}/ig,'#ffffff'))
+  return svg.replace(/<rect [^>]+>/g,r=>r.replace(/fill="[^"]+"/,'fill="#000000"')).replace(/<path [^>]+>/g,r=>r.replace(/#[0-9a-f]{6}/ig,r.includes('data-field=')?'#000000':'#ffffff'))
  }
  let draft,source,cache,worker,token=0,timeout,previewId='NormalGL',busy=false
  const api=bakeEngine()
@@ -37,7 +37,7 @@ const materials=(()=>{
   const motif=$('targetMap').value==='motif'&&selected()
   if(motif){
    const {i,q,seam}=motif
-   source={W:100,H:100,svg:single(i,q,s.weight,seam).replace('</title>','</title>'+rect(0,0,100,100,q[1])),wrap:seam==='Original'?'':seam,label:dies[i].name+'-'+seam}
+   source={W:100,H:100,svg:single(i,q,s.weight,repeatOf(motif)).replace('</title>','</title>'+rect(0,0,100,100,q[1])),wrap:seam==='Original'?'':seam,label:dies[i].name+'-'+repeatOf(motif)}
   }else source={W:art.W,H:art.H,svg:art.svg,wrap:'',label:filename()}
   cache=null;token++;updateDimensions();preview()
  }
@@ -127,14 +127,16 @@ const materials=(()=>{
    const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}))
    try{worker=new Worker(url)}finally{URL.revokeObjectURL(url)}
    worker.onerror=e=>setBusy(false,'Export failed. Try a smaller size. '+e.message)
-   worker.onmessage=e=>{
+   worker.onmessage=async e=>{
     if(rev!==token)return
     const {status,error,blob}=e.data
     if(status)$('mapStatus').textContent=status
     if(error)setBusy(false,'Export failed. '+error)
     if(blob){
-     download(prefix+(pack?'_PBR.zip':'_'+previewId+'.png'),blob)
-     setBusy(false,pack?'14 maps ready. ZIP download started.':'PNG download started.')
+     $('stopMap').hidden=true
+     $('mapStatus').textContent='Choose where to save…'
+     const result=await download(prefix+(pack?'_PBR.zip':'_'+previewId+'.png'),blob)
+     if(rev===token)setBusy(false,result)
     }
    }
    const notes=['INLAY / '+prefix,data.W+' × '+data.H+' pixels','',
@@ -145,7 +147,7 @@ const materials=(()=>{
     'AO is a local height-field estimate. Mask is trace coverage, not the alpha of the solid backing.',
     'The source is flat artwork. Material values are artistic settings, not physical measurements.',
     '',...names.map(n=>n+' — '+descriptions[n]),'',
-    'Photo-derived traces from the So Much Stuff DEC Flip-Chip archive.',
+    'Photo-derived circuit traces. Source credits follow.',
     'https://so-much-stuff.com/pdp8/flipchip/flipchip.php',
     source.svg.match(/<desc>([\s\S]*?)<\/desc>/)?.[1]||''].join('\n')
    worker.postMessage({...data,cfg:draft,maps,prefix,notes,pack},[data.mask.buffer,data.paint.buffer])

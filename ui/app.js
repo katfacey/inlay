@@ -1,9 +1,9 @@
 const $=id=>document.getElementById(id)
 const defaults=()=>({edition:'Backprint-1',seed:'DEC-68',layout:'Reliquary',family:5,mirror:'Four-way',cols:9,rows:7,weight:0,mix:58,p:[...palettes['Silver on black']],edits:{}})
 let s=defaults(),art,key,zoom=1,historyStack=[],redoStack=[]
-const selectOptions={layout:['Reliquary','Tablets','Frieze','Mosaic','Veneer','Archive'],mirror:['Four-way','Bilateral','Free'],family:[...schools,'Mixed archive'],filter:['All motifs · 150',...schools],palette:[...Object.keys(palettes),'Custom']}
+const selectOptions={layout:['Reliquary','Tablets','Frieze','Mosaic','Veneer','Archive'],mirror:['Four-way','Bilateral','Vertical','Free'],family:[...schools.slice(0,5),'Mixed DEC',schools[5],'Mixed · all boards'],filter:['All motifs · 171',...schools],palette:[...Object.keys(palettes),'Custom']}
 for(const [id,list] of Object.entries(selectOptions))list.forEach((x,j)=>$(id).add(new Option(x,id==='family'?j:x)))
-const ranges={cols:['Columns',5,17,2],rows:['Rows',5,17,2],mix:['Fourfold tiles %',0,100,1],weight:['Trace expansion',0,5,.5]}
+const ranges={cols:['Columns',5,17,2],rows:['Rows',5,17,2],mix:['Repeated tiles %',0,100,1],weight:['Trace expansion',0,5,.5]}
 for(let [id,[label,min,max,step]] of Object.entries(ranges))$('ranges').insertAdjacentHTML('beforeend',`<label for="${id}">${label}<output id="${id}Out"></output></label><input id="${id}" type="range" min="${min}" max="${max}" step="${step}">`)
 const selected=()=>art.tiles[key]
 const edit=()=>s.free?layer():(s.edits[key]??={})
@@ -17,7 +17,7 @@ function change(fn){
  fn();draw()
 }
 function fit(){
- const scale=Math.min(($('viewport').clientWidth-44)/art.W,($('viewport').clientHeight-44)/art.H)
+ const scale=Math.min(($('viewport').clientWidth-44)/art.W,($('viewport').clientHeight-(s.free?108:44))/art.H)
  $('canvas').style.width=Math.max(50,scale*art.W*zoom)+'px'
  if(!room.active)$('zoom').textContent=Math.round(zoom*100)+'%'
 }
@@ -39,12 +39,16 @@ function inspect(){
  const {i,q,seam}=selected()||{i:-1,q:s.p}
  if(i!==-1){
  $('seam').value=seam
- $('seam').options[0].textContent=selected().four?'Original · fourfold':'Original'
+ $('foldRow').hidden=seam!=='Original'
+ for(const axis of ['X','Y']){
+  $('fold'+axis).checked=foldOf(selected()).includes(axis)
+  $('fold'+axis).disabled=!!layer()?.locked
+ }
  $('name').textContent=dies[i].name
  $('source').textContent=schools[dies[i].family]
  $('crop').src='data:image/jpeg;base64,'+dies[i].photo
  $('original').href=dies[i].src
- $('preview').style.background=q[0];$('preview').innerHTML=single(i,q,s.weight,seam)
+ $('preview').style.background=q[0];$('preview').innerHTML=single(i,q,s.weight,repeatOf(selected()))
  q.forEach((c,j)=>$('local'+j).value=c)
  }
  const stamp=[q.join(''),s.weight,$('search').value,$('filter').selectedIndex,!!s.free].join('|')
@@ -55,7 +59,7 @@ function inspect(){
  lastLibrary=stamp
  $('library').replaceChildren()
  dies.forEach((d,j)=>{
- if(!d.name.includes($('search').value.trim().toUpperCase()))return
+ if(!d.name.toUpperCase().includes($('search').value.trim().toUpperCase()))return
  if($('filter').selectedIndex&&$('filter').selectedIndex!==d.family+1)return
  const btn=document.createElement('button')
  btn.title=d.name;btn.setAttribute('aria-label',d.name);btn.style.background=q[0]
@@ -68,7 +72,12 @@ function inspect(){
  $('library').append(btn)
  })
 }
+$('axes').onchange=()=>change(()=>s.axes=$('axes').value)
+for(const axis of ['X','Y'])$('fold'+axis).onchange=()=>change(()=>{
+ edit().fold=['X','Y'].filter(a=>$('fold'+a).checked).join('')||'Original'
+})
 function draw(){
+ $('axes').value=s.axes??'XY'
  for(const id of ['seed','layout','family','mirror',...Object.keys(ranges)]){
  if($(id).value!==String(s[id]))$(id).value=s[id]
  if(ranges[id])$(id+'Out').textContent=s[id]
@@ -93,7 +102,7 @@ $('search').oninput=inspect
 $('about').onclick=()=>{
  const used=new Set(Object.values(art.tiles).filter(t=>!t.hidden).map(t=>t.i))
  $('links').replaceChildren(...dies.map((d,i)=>{
- const a=document.createElement('a');a.href=d.src;a.target='_blank';a.rel='noopener';a.textContent=d.name
+ const a=document.createElement('a');a.href=d.src;a.target='_blank';a.rel='noopener';a.textContent=d.name+(d.credit?' · '+d.credit:'')
  if(used.has(i))a.className='used'
  return a
  }))
@@ -117,26 +126,54 @@ for(let id of ['fit','minus','plus'])$(id).onclick=()=>{
  zoom=id==='fit'?1:Math.max(.5,Math.min(6,zoom*(id==='plus'?1.25:.8)))
  fit();if(s.free)decorate();let v=$('viewport');v.scrollTo((v.scrollWidth-v.clientWidth)/2,(v.scrollHeight-v.clientHeight)/2)
 }
-function download(name,data,type){
- if(nativeIO.enabled)return nativeIO.save(name,type?new Blob([data],{type}):data)
+async function download(name,data,type){
+ name=name.replace(/[^a-zA-Z0-9_.-]/g,'_')
+ const blob=type?new Blob([data],{type}):data
+ if(nativeIO.enabled)return nativeIO.save(name,blob)
+ if(window.showSaveFilePicker&&navigator.userActivation?.isActive){
+  const ext=name.split('.').pop()
+  const mime={json:'application/json',svg:'image/svg+xml',png:'image/png',zip:'application/zip'}[ext]
+  try{
+   const handle=await window.showSaveFilePicker({suggestedName:name,types:[{accept:{[mime]:['.'+ext]}}]})
+   const stream=await handle.createWritable()
+   await stream.write(blob)
+   await stream.close()
+   nativeIO.notice('File saved.')
+   return 'File saved.'
+  }catch(err){
+   if(err.name==='AbortError')return 'Save canceled.'
+   if(err.name!=='SecurityError'){
+    nativeIO.notice('Could not save the selected file.')
+    return 'Save failed.'
+   }
+  }
+ }
  const a=document.createElement('a')
- a.download=name;a.href=URL.createObjectURL(type?new Blob([data],{type}):data)
+ a.download=name;a.href=URL.createObjectURL(blob)
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ return 'Download started.'
 }
 const filename=()=> 'Inlay-'+s.seed.replace(/[^a-z0-9_-]/gi,'_')
 $('svg').onclick=()=>download(filename()+'.svg',art.svg,'image/svg+xml')
-$('cut').onclick=()=>{let {i,q,seam}=selected();download(dies[i].name+'-'+seam+'.svg',single(i,q,s.weight,seam),'image/svg+xml')}
+$('cut').onclick=()=>{let {i,q,seam}=selected();download(dies[i].name+'-'+repeatOf(selected())+'.svg',single(i,q,s.weight,repeatOf(selected())),'image/svg+xml')}
+window.addEventListener('keydown',e=>{
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){
+  e.preventDefault()
+  if(!e.repeat&&!document.querySelector('dialog[open]'))$('save').click()
+ }
+})
 $('save').onclick=()=>download(filename()+'.json',JSON.stringify(s,null,2),'application/json')
 $('open').onclick=()=>$('file').click()
 const color=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)
 function validate(t){
- if(t.edition!=='Backprint-1'||typeof t.seed!=='string'||t.seed.length>100||!selectOptions.layout.includes(t.layout)||!selectOptions.mirror.includes(t.mirror)||!Number.isInteger(t.family)||t.family<0||t.family>5)return false
+ if(t.edition!=='Backprint-1'||typeof t.seed!=='string'||t.seed.length>100||!selectOptions.layout.includes(t.layout)||!selectOptions.mirror.includes(t.mirror)||!Number.isInteger(t.family)||t.family<0||t.family>=pools.length||('axes' in t&&!modes.slice(1).includes(t.axes)))return false
  for(let [k,[,min,max,step]] of Object.entries(ranges))if(!Number.isFinite(t[k])||t[k]<min||t[k]>max||(t[k]-min)%step)return false
  if(!Array.isArray(t.p)||t.p.length!==5||!t.p.every(color)||!t.edits||typeof t.edits!=='object'||Array.isArray(t.edits))return false
  for(let [k,e] of Object.entries(t.edits)){
  if(!/^\d{1,2}-\d{1,2}$/.test(k)||!e||typeof e!=='object'||Array.isArray(e))return false
  if('i' in e&&(!Number.isInteger(e.i)||!dies[e.i]))return false
- if('seam' in e&&!modes.includes(e.seam))return false
+ if('fold' in e&&!modes.includes(e.fold))return false
+  if('seam' in e&&!modes.includes(e.seam))return false
  if('turn' in e&&![0,90,180,270].includes(e.turn))return false
  if('colors' in e&&(!e.colors||typeof e.colors!=='object'||Array.isArray(e.colors)||Object.entries(e.colors).some(([j,c])=>!/^\d$/.test(j)||+j>4||!color(c))))return false
  }

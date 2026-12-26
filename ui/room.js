@@ -131,11 +131,7 @@ const room=(()=>{
   for(const [k,o] of Object.entries(art.tiles).reverse()){
    if(o.hidden||o.locked)continue
    if(s.free){
-    const a=o.angle*Math.PI/180
-    const tx=(X-o.x)*Math.cos(a)+(Y-o.y)*Math.sin(a)
-    const ty=(Y-o.y)*Math.cos(a)-(X-o.x)*Math.sin(a)
-    const inside=(p,w,n,g)=>{for(let i=0;i<n;i++)if(Math.abs(p-i*(w+g))<=w/2)return true;return false}
-    if(!inside(tx,o.w,o.nx,o.gx)||!inside(ty,o.h,o.ny,o.gy))continue
+    if(!containsCopy(o,X,Y))continue
    }else if(Math.abs(X-o.x)>o.w/2||Math.abs(Y-o.y)>o.w/2)continue
    key=k;inspect()
    $('hint').textContent=dies[o.i].name+' selected · Edit 2D for placement'

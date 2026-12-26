@@ -956,10 +956,12 @@ dependencies = [
 
 [[package]]
 name = "inlay"
-version = "0.1.0-beta.1"
+version = "0.1.0-beta.2"
 dependencies = [
  "base64",
+ "gtk",
  "tao",
+ "windows-sys 0.61.2",
  "wry",
 ]
 

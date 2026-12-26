@@ -5,6 +5,7 @@ fn main() {
     for script in [
         "boards",
         "art",
+        "arrays",
         "free",
         "bake",
         "materials",

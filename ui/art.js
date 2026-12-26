@@ -16,12 +16,14 @@ function random(seed){
 const rect=(x,y,w,h,f='none',s='none',b=1)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" stroke="${s}" stroke-width="${b}"/>`
 const group=(t,b)=>`<g transform="${t}">${b}</g>`
 const pools=schools.map((_,j)=>dies.flatMap((d,i)=>d.family===j?[i]:[]))
+// Preserve family 5 and its shuffled order for existing seed files.
+pools.splice(5,0,dies.flatMap((d,i)=>d.family<5?[i]:[]))
 pools.push(dies.map((_,i)=>i))
 function glyph(i,p,w){
  return group('scale(.25)',dies[i].paths.map((path,j)=>path?`<path fill-rule="evenodd" fill="${p[j+2]}" stroke="${p[j+2]}" stroke-linejoin="round" stroke-width="${w}" d="${path}"/>`:'').join(''))
 }
 function credit(ids){
- return '<desc>INLAY • DEC Flip-Chip module back photographs, So Much Stuff archive. Cropped and contour traced. Source images and [width,height,x,y,side] in pixels.\n'+Array.from(new Set(ids)).map(i=>dies[i].src+' ['+dies[i].crop+']').join('\n')+'</desc>'
+ return '<desc>INLAY • Photographic circuit traces. Source or comparison page and [width,height,x,y,crop width,optional crop height] in pixels.\n'+Array.from(new Set(ids)).map(i=>(dies[i].credit||'So Much Stuff DEC archive')+' '+dies[i].src+' ['+dies[i].crop+']').join('\n')+'</desc>'
 }
 
 const modes=['Original','X','Y','XY']
@@ -37,12 +39,14 @@ function single(i,p,w,mode='Original'){
  const raw=glyph(i,p,w)
  return wrap(credit([i])+'<title>'+dies[i].name+' '+mode+'</title>'+repeatTrace(raw,mode))
 }
+const foldOf=t=>t.fold??(t.four?'XY':'Original')
+const repeatOf=t=>t.seam==='Original'?foldOf(t):t.seam
 function tileFace(t,defs,weight){
  const {i,q,mx,my,turn,seam,four,back}=t
  const id='b'+i+'_'+q.slice(2).join('').replaceAll('#','')
  if(!defs.has(id))defs.set(id,'<g id="'+id+'">'+glyph(i,q,weight)+'</g>')
  const use='<use href="#'+id+'"/>'
- const mode=seam==='Original'&&four?'XY':seam
+ const mode=repeatOf(t)
  const rotated=turn%180!==0
  const tile=repeatTrace(use,rotated&&mode==='X'?'Y':rotated&&mode==='Y'?'X':mode,seam!=='Original')
  const inset=back&&seam==='Original'
@@ -63,7 +67,7 @@ function compose(s){
  for(let y=0;y<R;y++)for(let x=0;x<C;x++){
   const dx=x-cx,dy=y-cy,center=layout==='Reliquary'&&Math.abs(dx)<=1&&Math.abs(dy)<=1
   if(center&&(dx||dy))continue
-  const key=x+'-'+y,e=edits[key]||{},mx=mirror!=='Free'&&dx>0,my=mirror==='Four-way'&&dy>0
+  const key=x+'-'+y,e=edits[key]||{},mx=['Bilateral','Four-way'].includes(mirror)&&dx>0,my=['Vertical','Four-way'].includes(mirror)&&dy>0
   const u=mx?C-1-x:x,v=my?R-1-y:y
   const rim=!x||!y||x===C-1||y===R-1
   const band=layout==='Frieze'&&y%2===1||layout==='Tablets'&&x%2===1
@@ -75,7 +79,7 @@ function compose(s){
   const turn=e.turn??(edge?(x===0||x===C-1?0:90):Math.floor(rng()*4)*90)
   const q=p.map((c,j)=>e.colors?.[j]??c)
   const four=center||(!edge&&!band&&rng()*100<mix)
-  const t=tiles[key]={i,q,turn,mx,my,four,back:true,seam:e.seam||'Original',x:x*100+50,y:y*100+50,w:center?300:100}
+  const t=tiles[key]={i,q,turn,mx,my,four,fold:e.fold??(four?s.axes??"XY":"Original"),back:true,seam:e.seam||'Original',x:x*100+50,y:y*100+50,w:center?300:100}
   const inner=tileFace(t,defs,weight)
   body+=`<g data-key="${key}" transform="translate(${x*100-(center?100:0)} ${y*100-(center?100:0)}) scale(${center?3:1})"><title>${dies[i].name}</title>${inner}</g>`
  }
@@ -88,7 +92,9 @@ const presets=[
  ['Inca textile','WEAVE','Mosaic',5,'Four-way',11,9,3,100],
  ['Chinese seals','SEAL','Veneer',3,'Four-way',9,9,4,100],
  ['Japanese tablets','REED','Tablets',5,'Bilateral',7,9,1,38],
- ['All 150 boards','ARCHIVE','Archive',5,'Free',15,11,0,0]
+ ['DEC archive · 150','ARCHIVE','Archive',5,'Free',15,11,0,0],
+ ['Round circuits · 21','RINGS','Archive',6,'Free',7,5,1,0],
+ ['All 171 boards','FULL','Archive',7,'Free',17,11,1,0]
 ]
 function preset(j){
  const [,seed,layout,family,mirror,cols,rows,pal,mix]=presets[j]
