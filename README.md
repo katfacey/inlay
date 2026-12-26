@@ -1,4 +1,4 @@
-# INLAY · Beta 2
+# INLAY
 
 INLAY turns traces from 150 DEC boards and 21 round circuit photographs into editable panels and material maps. Generate a composition from a seed, rearrange the pieces by hand, and inspect the finish in a black 3D room.
 
